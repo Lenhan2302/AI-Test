@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Tư Vấn Laptop AI</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Tư Vấn Laptop AI</h1>
+            <p class="subtitle">Hỗ trợ tìm laptop phù hợp với nhu cầu của bạn</p>
+        </header>
+        
+        <div class="quick-actions">
+            <button class="action-btn" onclick="askQuestion('I need a laptop for gaming')">
+                <span class="icon">🎮</span> Gaming
+            </button>
+            <button class="action-btn" onclick="askQuestion('I need a laptop for office work')">
+                <span class="icon">💼</span> Office
+            </button>
+            <button class="action-btn" onclick="askQuestion('Compare laptops')">
+                <span class="icon">🔄</span> Compare
+            </button>
+        </div>
+
+        <div id="chatbox"></div>
+        
+        <div class="input-area">
+            <input type="text" id="user-input" placeholder="Nhập câu hỏi về laptop..." autocomplete="off"/>
+            <button id="send-btn">Gửi</button>
+        </div>
+
+        <div class="suggestions">
+            <p>Suggested questions:</p>
+            <div class="suggestion-chips">
+                <span onclick="askQuestion('Gaming laptop under $1000?')">Gaming laptop under $1000</span>
+                <span onclick="askQuestion('Compare Acer Nitro 5 and MSI GF63')">Compare Acer Nitro 5 vs MSI GF63</span>
+                <span onclick="askQuestion('Best laptop for office work?')">Best office laptop</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const chatbox = document.getElementById('chatbox');
+        const input = document.getElementById('user-input');
+        const btn = document.getElementById('send-btn');
+
+        function askQuestion(question) {
+            input.value = question;
+            btn.click();
+        }
+
+        function appendMessage(sender, text) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = 'msg ' + (sender === 'Bạn' ? 'user' : 'bot');
+            
+            const senderSpan = document.createElement('span');
+            senderSpan.className = 'sender';
+            senderSpan.textContent = sender;
+            
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            bubble.textContent = text;
+            
+            msgDiv.appendChild(senderSpan);
+            msgDiv.appendChild(bubble);
+            chatbox.appendChild(msgDiv);
+            chatbox.scrollTop = chatbox.scrollHeight;
+        }
+
+        btn.onclick = async function() {
+            const question = input.value.trim();
+            if (!question) return;
+            
+            appendMessage('Bạn', question);
+            input.value = '';
+            input.focus();
+            
+            btn.disabled = true;
+            btn.textContent = 'Đang xử lý...';
+            
+            try {
+                const res = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({question})
+                });
+                const data = await res.json();
+                appendMessage('Bot', data.answer);
+            } catch (error) {
+                appendMessage('Bot', 'Xin lỗi, có lỗi xảy ra. Vui lòng thử lại.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Gửi';
+            }
+        };
+
+        input.addEventListener("keydown", function(e) {
+            if (e.key === "Enter" && !btn.disabled) btn.click();
+        });
+    </script>
+</body>
+</html>
